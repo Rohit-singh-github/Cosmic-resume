@@ -86,7 +86,7 @@ function useWipe(bright: boolean, vbW: number, vbH: number) {
           x={-vbW * 0.12} y={-vbH * 0.25} height={vbH * 1.5}
           initial={{ width: 0 }}
           animate={{ width: vbW * 1.35 }}
-          transition={{ duration: DRAW_SEC, ease: [0.32, 0, 0.22, 1] }}
+          transition={{ duration: DRAW_SEC, ease: [0.37, 0, 0.63, 1] }}
         />
       </clipPath>
     </defs>
@@ -106,7 +106,8 @@ function useWipe(bright: boolean, vbW: number, vbH: number) {
     animate: { opacity: 1, scale: 1 },
     transition: {
       duration: 0.38,
-      delay: ((x - xmin) / Math.max(1, xmax - xmin)) * DRAW_SEC * 0.9,
+      delay: (Math.acos(1 - 2 * Math.min(1, Math.max(0, (x - xmin) / Math.max(1, xmax - xmin))))
+        / Math.PI) * DRAW_SEC * 0.9,
       ease: "easeOut" as const,
     },
   } : {};
