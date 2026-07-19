@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef, useId } from "react";
 import { motion, useReducedMotion, type PanInfo } from "motion/react";
 import { PanelOverlay } from "./components/PanelOverlay";
 import { useIsMobile } from "./components/ui/use-mobile";
@@ -59,6 +59,57 @@ const StarGlyph = ({ size = 16 }: { size?: number }) => (
 );
 
 /* ── CONSTELLATION SVGS ───────────────────────────────────── */
+/* ── CONSTELLATION DRAW-IN ─────────────────────────────────
+   The asterisms are built from 1–4 disconnected subpaths, so animating
+   `pathLength` made four of the five look like they simply appeared —
+   the dash jumps between segments that don't touch.
+
+   Instead the whole figure is revealed through a clip rectangle that grows
+   from the left edge to the right. Every constellation therefore draws in
+   the same direction — leftmost point to rightmost point — no matter how
+   its underlying path data was authored. Stars fade in on a delay keyed to
+   their own x position, so each one lands just as the edge reaches it. */
+const DRAW_SEC = 3.0;
+
+function useWipe(bright: boolean, vbW: number, vbH: number) {
+  const reduce = useReducedMotion();
+  const rawId = useId();
+  const id = `wipe-${rawId.replace(/:/g, "")}`;
+  const active = bright && !reduce;
+
+  /* Remounting via `key` replays the wipe each time you land on this one */
+  const defs = active ? (
+    <defs>
+      <clipPath id={id}>
+        <motion.rect
+          key="wipe"
+          x={-vbW * 0.12} y={-vbH * 0.25} height={vbH * 1.5}
+          initial={{ width: 0 }}
+          animate={{ width: vbW * 1.35 }}
+          transition={{ duration: DRAW_SEC, ease: [0.32, 0, 0.63, 1] }}
+        />
+      </clipPath>
+    </defs>
+  ) : null;
+
+  const clip = active ? `url(#${id})` : undefined;
+
+  /* delay a star by how far along the sweep its x sits */
+  const star = (x: number, xmin: number, xmax: number) => active ? {
+    key: `s-${x}`,
+    initial: { opacity: 0, scale: 0.3 },
+    animate: { opacity: 1, scale: 1 },
+    transition: {
+      duration: 0.38,
+      delay: (Math.acos(1 - 2 * Math.min(1, Math.max(0, (x - xmin) / Math.max(1, xmax - xmin))))
+        / Math.PI) * DRAW_SEC * 0.9,
+      ease: "easeOut" as const,
+    },
+  } : {};
+
+  return { defs, clip, star };
+}
+
 const lineStroke = (b: boolean) => b ? "rgba(255,255,255,0.85)" : "rgba(255,255,255,0.35)";
 const starFill = (b: boolean) => b ? "rgba(255,255,255,0.95)" : "rgba(255,255,255,0.50)";
 const lineFilter = (b: boolean) => b ? "drop-shadow(0 0 5px rgba(255,255,255,0.5))" : undefined;
@@ -66,20 +117,28 @@ const LW = 1.4;
 
 /* Orion — unchanged, uses original Figma path */
 function OrionSvg({ bright }: { bright: boolean }) {
+  const w = useWipe(bright, 267.5, 291.102);
+  const X0 = 6.29, X1 = 261.21;
+  const pts: [number, number, number][] = [
+    [50.35, 6.29, 6.3], [111.72, 31.47, 6.3], [140.83, 131.39, 4],
+    [132.96, 151.85, 4], [123.52, 170.73, 4], [165.22, 284.81, 6.3],
+    [261.21, 199.84, 6.3],
+  ];
   return (
     <div style={{ paddingLeft: 18, paddingTop: 10 }}>
       <svg width="267.5" height="291" viewBox="0 0 267.5 291.102" fill="none" overflow="visible">
-        <path d={svgPaths.p22e95c80} stroke={lineStroke(bright)} strokeWidth="1.6"
-          style={{ filter: lineFilter(bright) }} />
-        <circle cx="50.35" cy="6.29" r="6.3" fill={starFill(bright)} />
-        <circle cx="111.72" cy="31.47" r="6.3" fill={starFill(bright)} />
-        <circle cx="140.83" cy="131.39" r="4" fill={starFill(bright)} />
-        <circle cx="132.96" cy="151.85" r="4" fill={starFill(bright)} />
-        <circle cx="123.52" cy="170.73" r="4" fill={starFill(bright)} />
-        <circle cx="165.22" cy="284.81" r="6.3" fill={starFill(bright)} />
-        <circle cx="261.21" cy="199.84" r="6.3" fill={starFill(bright)} />
-        {/* Betelgeuse — amber */}
-        <circle cx="6.29" cy="81.82" r="9" fill="#FFD27A"
+        {w.defs}
+        <g clipPath={w.clip}>
+          <path d={svgPaths.p22e95c80} stroke={lineStroke(bright)} strokeWidth="1.6"
+            style={{ filter: lineFilter(bright) }} />
+        </g>
+        {pts.map(([cx, cy, r], i) => (
+          <motion.circle {...w.star(cx, X0, X1)} key={`o${i}`}
+            cx={cx} cy={cy} r={r} fill={starFill(bright)} />
+        ))}
+        {/* Betelgeuse — amber, and the leftmost star, so it lands first */}
+        <motion.circle {...w.star(6.29, X0, X1)}
+          cx="6.29" cy="81.82" r="9" fill="#FFD27A"
           style={{ filter: bright ? "drop-shadow(0 0 10px #FFD27A)" : undefined }} />
       </svg>
     </div>
@@ -88,6 +147,7 @@ function OrionSvg({ bright }: { bright: boolean }) {
 
 /* Cygnus — original Figma path, scaled up for visual prominence */
 function CygnusSvg({ bright }: { bright: boolean }) {
+  const w = useWipe(bright, 197, 137.286);
   /* Stars from original import (viewBox 0 0 197 137.286) */
   const pts: [number, number, number][] = [
     [99.46, 2.50, 5.5], // Deneb — top
@@ -104,10 +164,14 @@ function CygnusSvg({ bright }: { bright: boolean }) {
   return (
     /* Render at 1.9× the original 197×137 → ~374×260 */
     <svg width="374" height="261" viewBox="0 0 197 137.286" fill="none">
-      <path d={svgPaths.p142666c0} stroke={lineStroke(bright)} strokeWidth="0.68"
-        style={{ filter: lineFilter(bright) }} />
+      {w.defs}
+      <g clipPath={w.clip}>
+        <path d={svgPaths.p142666c0} stroke={lineStroke(bright)} strokeWidth="0.68"
+          style={{ filter: lineFilter(bright) }} />
+      </g>
       {pts.map(([cx, cy, r], i) => (
-        <circle key={i} cx={cx} cy={cy} r={r * 0.55} fill={starFill(bright)} />
+        <motion.circle {...w.star(cx, 2.5, 194.5)} key={`cy${i}`}
+          cx={cx} cy={cy} r={r * 0.55} fill={starFill(bright)} />
       ))}
     </svg>
   );
@@ -115,43 +179,55 @@ function CygnusSvg({ bright }: { bright: boolean }) {
 
 /* Big Dipper — exact SVG provided */
 function BigDipperSvg({ bright }: { bright: boolean }) {
+  const w = useWipe(bright, 424, 202);
   const sf = bright ? 1 : 0.45;
   return (
     <svg width="424" height="202" viewBox="0 0 424 202" fill="none"
       style={{ filter: bright ? "drop-shadow(0 0 6px rgba(255,255,255,0.45))" : undefined }}>
-      <path
-        d="M258.406 102.077L411.305 114.113L381.17 193.829L260.445 173.654L258.406 102.077ZM258.406 102.077L181.258 57.0584L129.326 14.019L17.864 14.7758"
-        stroke="white" strokeOpacity={bright ? 0.85 : 0.35} strokeWidth="1.07606"
-      />
-      <circle cx="412.001" cy="114.957" r="4" transform="rotate(5.70686 412.001 114.957)" fill={`rgba(217,217,217,${sf})`} />
-      <circle cx="381.277" cy="195.156" r="4" transform="rotate(5.70686 381.277 195.156)" fill={`rgba(217,217,217,${sf})`} />
-      <circle cx="261.142" cy="174.499" r="4" transform="rotate(5.70686 261.142 174.499)" fill={`rgba(217,217,217,${sf})`} />
-      <circle cx="258.532" cy="103.046" r="4" transform="rotate(5.70686 258.532 103.046)" fill={`rgba(217,217,217,${sf})`} />
-      <circle cx="181.901" cy="58.4384" r="4" transform="rotate(5.70686 181.901 58.4384)" fill={`rgba(217,217,217,${sf})`} />
-      <circle cx="129.964" cy="15.3992" r="4" transform="rotate(5.70686 129.964 15.3992)" fill={`rgba(217,217,217,${sf})`} />
-      <circle cx="18.5019" cy="16.1558" r="4" transform="rotate(5.70686 18.5019 16.1558)" fill={`rgba(217,217,217,${sf})`} />
+      {w.defs}
+      <g clipPath={w.clip}>
+        <path
+          d="M258.406 102.077L411.305 114.113L381.17 193.829L260.445 173.654L258.406 102.077ZM258.406 102.077L181.258 57.0584L129.326 14.019L17.864 14.7758"
+          stroke="white" strokeOpacity={bright ? 0.85 : 0.35} strokeWidth="1.07606"
+        />
+      </g>
+      {([
+        [412.001, 114.957], [381.277, 195.156], [261.142, 174.499], [258.532, 103.046],
+        [181.901, 58.4384], [129.964, 15.3992], [18.5019, 16.1558],
+      ] as [number, number][]).map(([cx, cy], i) => (
+        <motion.circle {...w.star(cx, 18.5, 412)} key={`bd${i}`}
+          cx={cx} cy={cy} r="4" transform={`rotate(5.70686 ${cx} ${cy})`}
+          fill={`rgba(217,217,217,${sf})`} />
+      ))}
     </svg>
   );
 }
 
 /* Little Dipper — exact SVG provided */
 function LittleDipperSvg({ bright }: { bright: boolean }) {
+  const w = useWipe(bright, 447, 295);
   const sf = bright ? 1 : 0.45;
   return (
     <svg width="447" height="295" viewBox="0 0 447 295" fill="none"
       style={{ filter: bright ? "drop-shadow(0 0 6px rgba(255,255,255,0.45))" : undefined }}>
-      <path
-        d="M142.604 162.124L82.0675 138.21L45.4355 258.095L117.111 264.165L142.604 162.124ZM142.604 162.124L211.521 76.7331L308.326 41.7911L394.298 29.5748"
-        stroke="white" strokeOpacity={bright ? 0.85 : 0.35} strokeWidth="1.54656"
-      />
-      <circle cx="81.235" cy="137.856" r="4" transform="rotate(-22 81.235 137.856)" fill={`rgba(217,217,217,${sf})`} />
-      <circle cx="45.1823" cy="259.176" r="4" transform="rotate(-22 45.1823 259.176)" fill={`rgba(217,217,217,${sf})`} />
-      <circle cx="117.574" cy="264.956" r="4" transform="rotate(-22 117.574 264.956)" fill={`rgba(217,217,217,${sf})`} />
-      <circle cx="142.488" cy="161.481" r="4" transform="rotate(-22 142.488 161.481)" fill={`rgba(217,217,217,${sf})`} />
-      <circle cx="211.695" cy="76.807" r="4" transform="rotate(-22 211.695 76.807)" fill={`rgba(217,217,217,${sf})`} />
-      <circle cx="308.928" cy="40.8583" r="4" transform="rotate(-22 308.928 40.8583)" fill={`rgba(217,217,217,${sf})`} />
-      {/* Polaris — amber */}
-      <circle cx="396.495" cy="29.3201" r="6" transform="rotate(-22 396.495 29.3201)"
+      {w.defs}
+      <g clipPath={w.clip}>
+        <path
+          d="M142.604 162.124L82.0675 138.21L45.4355 258.095L117.111 264.165L142.604 162.124ZM142.604 162.124L211.521 76.7331L308.326 41.7911L394.298 29.5748"
+          stroke="white" strokeOpacity={bright ? 0.85 : 0.35} strokeWidth="1.54656"
+        />
+      </g>
+      {([
+        [81.235, 137.856], [45.1823, 259.176], [117.574, 264.956],
+        [142.488, 161.481], [211.695, 76.807], [308.928, 40.8583],
+      ] as [number, number][]).map(([cx, cy], i) => (
+        <motion.circle {...w.star(cx, 45.18, 396.5)} key={`ld${i}`}
+          cx={cx} cy={cy} r="4" transform={`rotate(-22 ${cx} ${cy})`}
+          fill={`rgba(217,217,217,${sf})`} />
+      ))}
+      {/* Polaris — amber, and the rightmost star, so it lands last */}
+      <motion.circle {...w.star(396.495, 45.18, 396.5)}
+        cx="396.495" cy="29.3201" r="6" transform="rotate(-22 396.495 29.3201)"
         fill="#FFD27A"
         style={{ filter: bright ? "drop-shadow(0 0 10px #FFD27A)" : undefined }} />
     </svg>
@@ -161,6 +237,7 @@ function LittleDipperSvg({ bright }: { bright: boolean }) {
 /* Cassiopeia — original Figma path, scaled up for prominence.
    Path traces the W/M zigzag: upper-right → low-right → center-high → low-left → upper-left */
 function CassiopeiaSvg({ bright }: { bright: boolean }) {
+  const w = useWipe(bright, 233.417, 142);
   const pts: [number, number, number][] = [
     [228.22, 5.19, 5.5], // far right, top
     [222.06, 99.19, 5],   // right, mid-low
@@ -171,10 +248,14 @@ function CassiopeiaSvg({ bright }: { bright: boolean }) {
   return (
     /* Render at 1.65× the original 233×142 → ~385×234 */
     <svg width="385" height="234" viewBox="0 0 233.417 142" fill="none">
-      <path d={svgPaths.p2eec0500} stroke={lineStroke(bright)} strokeWidth="0.76"
-        style={{ filter: lineFilter(bright) }} />
+      {w.defs}
+      <g clipPath={w.clip}>
+        <path d={svgPaths.p2eec0500} stroke={lineStroke(bright)} strokeWidth="0.76"
+          style={{ filter: lineFilter(bright) }} />
+      </g>
       {pts.map(([cx, cy, r], i) => (
-        <circle key={i} cx={cx} cy={cy} r={r * 0.62} fill={starFill(bright)} />
+        <motion.circle {...w.star(cx, 5.19, 228.22)} key={`ca${i}`}
+          cx={cx} cy={cy} r={r * 0.62} fill={starFill(bright)} />
       ))}
     </svg>
   );
@@ -574,7 +655,7 @@ export default function App() {
           <div className="flex gap-3 sm:gap-5 items-center whitespace-nowrap">
             <span className="text-[#44dfbd] text-sm sm:text-xl tracking-[0.14em] sm:tracking-[0.18em]">PRODUCT DESIGNER</span>
             <Dot />
-            <span className="text-[#44dfbd] text-sm sm:text-xl tracking-[0.14em] sm:tracking-[0.18em]">5+ YEARS</span>
+            <span className="text-[#44dfbd] text-sm sm:text-xl tracking-[0.14em] sm:tracking-[0.18em]">4+ YEARS</span>
           </div>
           <div className="flex gap-2 sm:gap-4 items-center flex-wrap sm:flex-nowrap">
             <span className="text-[#e7e7e7] text-xs sm:text-sm tracking-[0.1em] sm:tracking-[0.12em]">WINDSOR, ON, CANADA</span>
@@ -616,7 +697,7 @@ export default function App() {
 
       {/* CONSTELLATION CAROUSEL — virtual ring, each item absolutely positioned.
           On mobile the whole stage is draggable: swipe left/right to cycle. */}
-      <div className="absolute z-10 overflow-hidden"
+      <div className="absolute z-10"
         style={{
           top: bandTopPx,
           bottom: bandBotPx,
