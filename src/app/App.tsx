@@ -69,7 +69,7 @@ const StarGlyph = ({ size = 16 }: { size?: number }) => (
    the same direction — leftmost point to rightmost point — no matter how
    its underlying path data was authored. Stars fade in on a delay keyed to
    their own x position, so each one lands just as the edge reaches it. */
-const DRAW_SEC = 3.0;
+const DRAW_SEC = 1.4;
 
 function useWipe(bright: boolean, vbW: number, vbH: number) {
   const reduce = useReducedMotion();
@@ -86,7 +86,7 @@ function useWipe(bright: boolean, vbW: number, vbH: number) {
           x={-vbW * 0.12} y={-vbH * 0.25} height={vbH * 1.5}
           initial={{ width: 0 }}
           animate={{ width: vbW * 1.35 }}
-          transition={{ duration: DRAW_SEC, ease: [0.32, 0, 0.63, 1] }}
+          transition={{ duration: DRAW_SEC, ease: [0.32, 0, 0.22, 1] }}
         />
       </clipPath>
     </defs>
@@ -95,19 +95,23 @@ function useWipe(bright: boolean, vbW: number, vbH: number) {
   const clip = active ? `url(#${id})` : undefined;
 
   /* delay a star by how far along the sweep its x sits */
+  /* SVG elements default to transform-box: view-box, so a CSS scale would
+     otherwise pivot around the centre of the whole viewBox and fling each dot
+     in from the middle. fill-box pins the pivot to the circle itself. */
+  const starStyle = { transformBox: "fill-box", transformOrigin: "center" } as const;
+
   const star = (x: number, xmin: number, xmax: number) => active ? {
     key: `s-${x}`,
     initial: { opacity: 0, scale: 0.3 },
     animate: { opacity: 1, scale: 1 },
     transition: {
       duration: 0.38,
-      delay: (Math.acos(1 - 2 * Math.min(1, Math.max(0, (x - xmin) / Math.max(1, xmax - xmin))))
-        / Math.PI) * DRAW_SEC * 0.9,
+      delay: ((x - xmin) / Math.max(1, xmax - xmin)) * DRAW_SEC * 0.9,
       ease: "easeOut" as const,
     },
   } : {};
 
-  return { defs, clip, star };
+  return { defs, clip, star, starStyle };
 }
 
 const lineStroke = (b: boolean) => b ? "rgba(255,255,255,0.85)" : "rgba(255,255,255,0.35)";
@@ -133,13 +137,13 @@ function OrionSvg({ bright }: { bright: boolean }) {
             style={{ filter: lineFilter(bright) }} />
         </g>
         {pts.map(([cx, cy, r], i) => (
-          <motion.circle {...w.star(cx, X0, X1)} key={`o${i}`}
+          <motion.circle {...w.star(cx, X0, X1)} key={`o${i}`} style={w.starStyle}
             cx={cx} cy={cy} r={r} fill={starFill(bright)} />
         ))}
         {/* Betelgeuse — amber, and the leftmost star, so it lands first */}
         <motion.circle {...w.star(6.29, X0, X1)}
           cx="6.29" cy="81.82" r="9" fill="#FFD27A"
-          style={{ filter: bright ? "drop-shadow(0 0 10px #FFD27A)" : undefined }} />
+          style={{ ...w.starStyle, filter: bright ? "drop-shadow(0 0 10px #FFD27A)" : undefined }} />
       </svg>
     </div>
   );
@@ -170,7 +174,7 @@ function CygnusSvg({ bright }: { bright: boolean }) {
           style={{ filter: lineFilter(bright) }} />
       </g>
       {pts.map(([cx, cy, r], i) => (
-        <motion.circle {...w.star(cx, 2.5, 194.5)} key={`cy${i}`}
+        <motion.circle {...w.star(cx, 2.5, 194.5)} key={`cy${i}`} style={w.starStyle}
           cx={cx} cy={cy} r={r * 0.55} fill={starFill(bright)} />
       ))}
     </svg>
@@ -195,9 +199,8 @@ function BigDipperSvg({ bright }: { bright: boolean }) {
         [412.001, 114.957], [381.277, 195.156], [261.142, 174.499], [258.532, 103.046],
         [181.901, 58.4384], [129.964, 15.3992], [18.5019, 16.1558],
       ] as [number, number][]).map(([cx, cy], i) => (
-        <motion.circle {...w.star(cx, 18.5, 412)} key={`bd${i}`}
-          cx={cx} cy={cy} r="4" transform={`rotate(5.70686 ${cx} ${cy})`}
-          fill={`rgba(217,217,217,${sf})`} />
+        <motion.circle {...w.star(cx, 18.5, 412)} key={`bd${i}`} style={w.starStyle}
+          cx={cx} cy={cy} r="4" fill={`rgba(217,217,217,${sf})`} />
       ))}
     </svg>
   );
@@ -221,15 +224,13 @@ function LittleDipperSvg({ bright }: { bright: boolean }) {
         [81.235, 137.856], [45.1823, 259.176], [117.574, 264.956],
         [142.488, 161.481], [211.695, 76.807], [308.928, 40.8583],
       ] as [number, number][]).map(([cx, cy], i) => (
-        <motion.circle {...w.star(cx, 45.18, 396.5)} key={`ld${i}`}
-          cx={cx} cy={cy} r="4" transform={`rotate(-22 ${cx} ${cy})`}
-          fill={`rgba(217,217,217,${sf})`} />
+        <motion.circle {...w.star(cx, 45.18, 396.5)} key={`ld${i}`} style={w.starStyle}
+          cx={cx} cy={cy} r="4" fill={`rgba(217,217,217,${sf})`} />
       ))}
       {/* Polaris — amber, and the rightmost star, so it lands last */}
       <motion.circle {...w.star(396.495, 45.18, 396.5)}
-        cx="396.495" cy="29.3201" r="6" transform="rotate(-22 396.495 29.3201)"
-        fill="#FFD27A"
-        style={{ filter: bright ? "drop-shadow(0 0 10px #FFD27A)" : undefined }} />
+        cx="396.495" cy="29.3201" r="6" fill="#FFD27A"
+        style={{ ...w.starStyle, filter: bright ? "drop-shadow(0 0 10px #FFD27A)" : undefined }} />
     </svg>
   );
 }
@@ -254,7 +255,7 @@ function CassiopeiaSvg({ bright }: { bright: boolean }) {
           style={{ filter: lineFilter(bright) }} />
       </g>
       {pts.map(([cx, cy, r], i) => (
-        <motion.circle {...w.star(cx, 5.19, 228.22)} key={`ca${i}`}
+        <motion.circle {...w.star(cx, 5.19, 228.22)} key={`ca${i}`} style={w.starStyle}
           cx={cx} cy={cy} r={r * 0.62} fill={starFill(bright)} />
       ))}
     </svg>
@@ -531,6 +532,10 @@ export default function App() {
   const [activePanel, setActivePanel] = useState<string | null>(null);
   const [vw, setVw] = useState(() => window.innerWidth);
   const [vh, setVh] = useState(() => window.innerHeight);
+  const [isTouch] = useState(() =>
+    typeof window !== "undefined" &&
+    (window.matchMedia?.("(pointer: coarse)").matches ?? false));
+  const lastW = useRef(window.innerWidth);
   const panOpenTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const shouldReduce = useReducedMotion();
   const isMobile = useIsMobile();
@@ -540,7 +545,10 @@ export default function App() {
      larger art. The full ring returns at 1280+. */
   const isTablet = !isMobile && vw < 1024;
   const isLaptop = vw >= 1024 && vw < 1440;
-  const compact = vw < 1280;
+  /* A Galaxy Tab S6 in landscape is exactly 1280 CSS px, which would fall on
+     the desktop side of a width-only rule and lose swipe entirely. Any device
+     whose primary input is touch gets the compact, swipeable model. */
+  const compact = vw < 1280 || isTouch;
 
   /* The horizon SVG is 122px tall and anchored to the bottom, and its curve
      peaks at y≈0 dead centre — exactly where the centred telescope stands. So
@@ -583,7 +591,21 @@ export default function App() {
   const wideFooter = vw >= 1440;
 
   useEffect(() => {
-    const update = () => { setVw(window.innerWidth); setVh(window.innerHeight); };
+    const update = () => {
+      const w = window.innerWidth, h = window.innerHeight;
+      setVw(w);
+      /* Mobile browsers collapse the address bar as you scroll, which changes
+         innerHeight by 10–15% with no real layout change. Resizing the
+         telescope on that makes it visibly jump, so only accept a height
+         change when the width also changed (rotation) or the delta is large
+         enough to be a genuine viewport change. */
+      setVh(prev => {
+        const widthChanged = w !== lastW.current;
+        lastW.current = w;
+        if (widthChanged) return h;
+        return Math.abs(h - prev) > prev * 0.25 ? h : prev;
+      });
+    };
     window.addEventListener("resize", update);
     return () => window.removeEventListener("resize", update);
   }, []);
