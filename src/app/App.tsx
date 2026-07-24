@@ -565,7 +565,7 @@ export default function App() {
      down there. Portrait and tall screens keep the full size. */
   const shortLandscape = isTouch && vw > vh && vh < 820;
   const telescopeTier = isMobile ? 72 : isTablet ? 115
-    : isLaptop ? (shortLandscape ? 120 : 165)
+    : isLaptop ? (shortLandscape ? 120 : 135)
       : 180;
 
   const artGap = isMobile ? 16 : 24;
@@ -576,7 +576,9 @@ export default function App() {
   const SAFETY = 6;
   const maxBox = isMobile ? 190 : isTablet ? 210 : compact ? 230 : 280;
   const minBox = isMobile ? 140 : 130;
-  const bandTopPx = isMobile ? vh * 0.20 : isTablet ? vh * 0.24 : Math.max(150, vh * 0.11);
+  const bandTopPx = isMobile ? vh * 0.20 : isTablet ? vh * 0.24
+    : isLaptop ? Math.max(210, vh * 0.16)
+      : Math.max(150, vh * 0.11);
 
   /* Reserve the telescope, then measure what's left for the carousel. Only if
      the remainder can't hold even the minimum art does the telescope give

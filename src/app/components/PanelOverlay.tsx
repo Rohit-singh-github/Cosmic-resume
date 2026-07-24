@@ -80,8 +80,17 @@ function PanelShell({ ra, dec, title, subtitle, onClose, children }: PanelShellP
           </div>
           <button
             onClick={onClose}
-            className="shrink-0 -m-2 p-2 text-[#8188ac] text-xs sm:text-sm tracking-[0.1em] hover:text-white transition-colors focus:outline-none focus-visible:underline cursor-pointer"
+            aria-label="Close panel"
+            className="group shrink-0 inline-flex items-center gap-1.5 rounded-full border border-[#2b3350]
+              bg-white/[0.04] px-3 py-1.5 text-[#b6bcd8] text-xs sm:text-sm tracking-[0.1em]
+              transition-colors duration-200 hover:text-white hover:border-[#44dfbd]/70 hover:bg-[#44dfbd]/10
+              active:bg-[#44dfbd]/20 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#44dfbd]
+              cursor-pointer"
           >
+            <svg width="11" height="11" viewBox="0 0 12 12" fill="none" aria-hidden
+              className="text-[#8188ac] transition-colors duration-200 group-hover:text-[#44dfbd]">
+              <path d="M1 1L11 11M11 1L1 11" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
+            </svg>
             CLOSE
           </button>
         </div>
@@ -290,7 +299,22 @@ export function PanelOverlay({ activePanel, onClose }: PanelOverlayProps) {
       {activePanel && PanelContent && (
         <>
           <style>{scrollbarCSS}</style>
-          {/* Panel — glass, no backdrop scrim */}
+          {/* Backdrop — catches every click/tap outside the panel: it closes
+              the panel and, sitting at z-40 above the z-10 carousel, stops
+              clicks and arrows from reaching the constellations behind it.
+              A faint scrim also focuses attention on the open panel. */}
+          <motion.div
+            key="backdrop"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.25, ease: "easeOut" }}
+            onClick={onClose}
+            aria-hidden
+            className="fixed inset-0 z-40"
+            style={{ background: "rgba(3,4,6,0.55)" }}
+          />
+          {/* Panel — glass, slides in over the backdrop */}
           <motion.div
             key="panel"
             initial={{ x: "-100%", opacity: 0 }}
