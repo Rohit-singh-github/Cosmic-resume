@@ -212,7 +212,7 @@ function SummaryPanel({ onClose }: { onClose: () => void }) {
   return (
     <PanelShell ra="RA 08H 08M" dec="DEC +28° 00′" title="SUMMARY" subtitle="The observer behind the lens." onClose={onClose}>
       <p className="text-white text-sm tracking-[0.09em] leading-loose">
-        Product designer with 4+ years taking early-stage startups from concept to launch across B2B and B2C — with a soft spot for health tech and mission-driven products where accessibility and real impact matter. I think about interfaces the way I think about astrophotography: it's mostly patience and framing — finding the signal in the noise and giving it room to be seen.
+        Product designer with 5+ years taking early-stage startups from concept to launch across B2B and B2C — with a soft spot for health tech and mission-driven products where accessibility and real impact matter. I think about interfaces the way I think about astrophotography: it's mostly patience and framing — finding the signal in the noise and giving it room to be seen.
       </p>
     </PanelShell>
   );

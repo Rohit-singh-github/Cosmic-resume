@@ -403,7 +403,7 @@ function CarouselItem({
           <div style={{ display: "flex", alignItems: "center", gap: 8, marginTop: 8, opacity: 0.85 }}>
             <StarGlyph size={14} />
             <span style={{ ...mono, color: "white", fontSize: "0.875rem", letterSpacing: "0.1em" }}>
-              {isMobile ? "Tap to open" : "View more"}
+              Tap to open
             </span>
             <StarGlyph size={14} />
           </div>
@@ -560,7 +560,13 @@ export default function App() {
   /* Telescope size is decided by width tier and reserved FIRST, so it never
      ends up smaller on a wider screen. A short viewport is absorbed by the
      constellation art below, not by the telescope. */
-  const telescopeTier = isMobile ? 72 : isTablet ? 115 : isLaptop ? 165 : 180;
+  /* Short landscape touch screens (e.g. a tablet turned sideways) don't have
+     the height for a 165px telescope AND a swipe hint, so the telescope steps
+     down there. Portrait and tall screens keep the full size. */
+  const shortLandscape = isTouch && vw > vh && vh < 820;
+  const telescopeTier = isMobile ? 72 : isTablet ? 115
+    : isLaptop ? (shortLandscape ? 120 : 165)
+      : 180;
 
   const artGap = isMobile ? 16 : 24;
   /* Measured label block: name (~1.4 line-height) + section name + the
@@ -678,7 +684,7 @@ export default function App() {
           <div className="flex gap-3 sm:gap-5 items-center whitespace-nowrap">
             <span className="text-[#44dfbd] text-sm sm:text-xl tracking-[0.14em] sm:tracking-[0.18em]">PRODUCT DESIGNER</span>
             <Dot />
-            <span className="text-[#44dfbd] text-sm sm:text-xl tracking-[0.14em] sm:tracking-[0.18em]">4+ YEARS</span>
+            <span className="text-[#44dfbd] text-sm sm:text-xl tracking-[0.14em] sm:tracking-[0.18em]">5+ YEARS</span>
           </div>
           <div className="flex gap-2 sm:gap-4 items-center flex-wrap sm:flex-nowrap">
             <span className="text-[#e7e7e7] text-xs sm:text-sm tracking-[0.1em] sm:tracking-[0.12em]">WINDSOR, ON, CANADA</span>
@@ -786,19 +792,31 @@ export default function App() {
       <div className="absolute bottom-0 left-0 right-0 z-10 flex flex-col items-center"
         style={{ gap: isMobile ? 10 : 12, paddingBottom: isMobile ? 14 : 18 }}>
 
-        {/* SWIPE HINT (mobile) — sits above the whole bar */}
-        {isMobile && focusedIdx === 0 && !activePanel && (
-          <motion.div
-            className="absolute left-0 right-0 flex justify-center pointer-events-none"
-            style={{ bottom: 198 }}
-            initial={{ opacity: 0 }}
-            animate={{ opacity: [0, 0.75, 0.75, 0] }}
-            transition={{ duration: 4, times: [0, 0.15, 0.75, 1], delay: 1 }}
-          >
-            <span className="text-[#8188ac] text-[11px] tracking-[0.18em]" style={mono}>
-              ← SWIPE TO PAN THE SKY →
-            </span>
-          </motion.div>
+        {/* SWIPE HINT — touch devices only, above the dots. A fixed-height row
+            keeps the dots/pager from shifting as it pulses in and out. It
+            re-pulses on each constellation via key={focusedIdx} and fades fully
+            to 0; a blurred pill keeps it legible over the Milky Way. */}
+        {isTouch && (
+          <div className="flex items-center justify-center h-7 px-4 pointer-events-none">
+            {!activePanel && (
+              <motion.span
+                key={focusedIdx}
+                className="text-white text-[11px] sm:text-xs tracking-[0.18em] rounded-full px-3 py-1.5"
+                style={{
+                  ...mono,
+                  background: "rgba(10,11,13,0.55)",
+                  backdropFilter: "blur(6px)",
+                  WebkitBackdropFilter: "blur(6px)",
+                  border: "1px solid rgba(255,255,255,0.10)",
+                }}
+                initial={{ opacity: 0 }}
+                animate={{ opacity: [0, 1, 1, 0] }}
+                transition={{ duration: 2.6, times: [0, 0.16, 0.68, 1], ease: "easeInOut" }}
+              >
+                ← SWIPE TO PAN THE SKY →
+              </motion.span>
+            )}
+          </div>
         )}
 
         {/* PROGRESS DOTS (mobile + tablet) */}
