@@ -566,7 +566,7 @@ export default function App() {
   const shortLandscape = isTouch && vw > vh && vh < 820;
   const telescopeTier = isMobile ? 72 : isTablet ? 115
     : isLaptop ? (shortLandscape ? 120 : 135)
-      : 180;
+      : Math.round(Math.min(240, Math.max(150, vw * 0.085)));
 
   const artGap = isMobile ? 16 : 24;
   /* Measured label block: name (~1.4 line-height) + section name + the
@@ -624,6 +624,13 @@ export default function App() {
   const handlePrev = () => setFocusedIdx(i => (i - 1 + N) % N);
   const handleNext = () => setFocusedIdx(i => (i + 1) % N);
   const handlePagerOpen = () => handleOpen(CAROUSEL[focusedIdx].id);
+  /* Leave the sky. Root watches the URL, so clearing the #sky hash and firing
+     popstate is enough — and it works even for someone who deep-linked
+     straight here and has never seen the landing page. */
+  const exitToLanding = () => {
+    window.history.pushState(null, "", window.location.pathname);
+    window.dispatchEvent(new PopStateEvent("popstate"));
+  };
 
   /* Swipe: drag left → next, drag right → prev (mobile).
      didDragRef suppresses the child button's click that would otherwise
@@ -671,7 +678,7 @@ export default function App() {
       {/* BACKGROUND */}
       <div className="absolute inset-0 z-0">
         <img src={skyPhoto} alt="Night sky — Milky Way"
-          className="w-full h-full object-cover object-center opacity-90" />
+          className="w-full h-full object-cover object-[50%_85%] opacity-90" />
         <div className="absolute bottom-0 left-0 right-0 h-64 bg-gradient-to-t from-[#010101] to-transparent" />
       </div>
 
@@ -679,6 +686,8 @@ export default function App() {
 
       {/* HEADER */}
       <div className="absolute top-5 left-5 sm:top-8 sm:left-8 z-20 flex flex-col gap-2 sm:gap-4 max-w-[calc(100%-2.5rem)]">
+        <div className="absolute -inset-x-6 -top-10 -bottom-4 -z-10 pointer-events-none "
+          style={{ background: "radial-gradient(120% 100% at 0% 0%, rgba(6,7,11,0.85) 0%, rgba(6,7,11,0.55) 45%, transparent 80%)" }} />
         <h1 className="text-white text-2xl sm:text-4xl tracking-[0.2em] sm:tracking-[0.3em] font-bold leading-tight whitespace-nowrap">
           ROHIT SINGH
         </h1>
@@ -695,6 +704,18 @@ export default function App() {
             <Dot color="white" />
             <span className="text-[#e7e7e7] text-xs sm:text-sm tracking-[0.1em] sm:tracking-[0.12em]">LON -83.03</span>
           </div>
+          <button
+            onClick={exitToLanding}
+            className="group mt-2 inline-flex w-fit items-center gap-2 rounded-full
+              border border-[#44dfbd]/50 bg-[#0a0b0d]/75 px-4 py-2 text-[11px]
+              tracking-[0.16em] text-[#44dfbd] backdrop-blur-md
+              transition-colors duration-200 hover:border-[#44dfbd]
+              hover:bg-[#0a0b0d]/90 hover:text-white focus:outline-none
+              focus-visible:ring-2 focus-visible:ring-[#44dfbd] cursor-pointer"
+          >
+            <span className="transition-transform duration-200 group-hover:-translate-x-0.5">←</span>
+            BACK TO HOME
+          </button>
         </div>
       </div>
 
