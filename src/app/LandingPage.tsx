@@ -130,7 +130,7 @@ export default function LandingPage({ onEnter }: LandingPageProps) {
                     <div className="flex items-center gap-3">
                         <Star size={11} color="#ffd27a" />
                         <span className="text-[11px] tracking-[0.3em] text-[#44dfbd] sm:text-xs">
-                            PRODUCT DESIGNER · WINDSOR, ON
+                            AN INTERACTIVE RÉSUMÉ
                         </span>
                     </div>
 
@@ -141,38 +141,42 @@ export default function LandingPage({ onEnter }: LandingPageProps) {
 
                     <p className="mt-7 max-w-2xl text-sm leading-loose tracking-[0.05em]
             text-[#c3c8dd] sm:text-base">
-                        5+ years of experience delivering intuitive, high-impact user experiences across B2B and B2C products — with a soft
-                        spot for health tech and mission-driven work where accessibility and real
-                        impact matter. I think about interfaces the way I think about
-                        astrophotography: mostly patience and framing. Finding the signal in the
-                        noise, then giving it room to be seen.
+                        I'm an amateur astrophotographer, so I built my résumé as a night sky. Five constellations, five sections — pan across and open whichever one you want.
                     </p>
-
                     <div className="mt-10 flex flex-col gap-3 sm:flex-row sm:items-center sm:gap-4">
-                        <a
-                            href="#work"
-                            className="inline-flex items-center justify-center gap-2 rounded-full
-                bg-[#44dfbd] px-7 py-3.5 text-xs tracking-[0.18em] text-[#04120e]
-                transition-transform duration-200 hover:scale-[1.03]
-                focus:outline-none focus-visible:ring-2 focus-visible:ring-white"
-                        >
-                            SEE THE WORK
-                        </a>
                         <button
                             onClick={onEnter}
-                            className="group inline-flex items-center justify-center gap-2.5 rounded-full
+                            className="group relative inline-flex items-center justify-center gap-2.5
+                overflow-hidden rounded-full bg-[#44dfbd] px-7 py-3.5 text-xs
+                tracking-[0.18em] text-[#04120e] transition-transform duration-200
+                hover:scale-[1.03] cursor-pointer
+                focus:outline-none focus-visible:ring-2 focus-visible:ring-white"
+                        >
+                            <span
+                                aria-hidden
+                                className="pointer-events-none absolute inset-y-0 -left-1/3 w-1/3 -skew-x-12
+                  bg-white/35 blur-[6px] motion-reduce:hidden"
+                                style={{ animation: "sky-sweep 4.5s ease-in-out infinite" }}
+                            />
+                            <Star size={11} color="#04120e" />
+                            <span className="relative">EXPLORE THE SKY</span>
+                        </button>
+
+                        <a href="https://rohitsinghux.myportfolio.com"
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex items-center justify-center gap-2 rounded-full
                 border border-[#2b3350] bg-white/[0.04] px-7 py-3.5 text-xs
                 tracking-[0.18em] text-[#c3c8dd] transition-colors duration-200
                 hover:border-[#44dfbd]/70 hover:text-white
-                focus:outline-none focus-visible:ring-2 focus-visible:ring-[#44dfbd] cursor-pointer"
+                focus:outline-none focus-visible:ring-2 focus-visible:ring-[#44dfbd]"
                         >
-                            <Star size={11} />
-                            EXPLORE THE SKY
-                        </button>
+                            VIEW MY LINKEDIN
+                        </a>
                     </div>
-
-                    <p className="mt-5 text-[11px] tracking-[0.14em] text-[#5c6485]">
-                        The sky is my résumé — five constellations, five sections.
+                    <p className="mt-6 flex items-center gap-2 text-[11px] tracking-[0.16em] text-[#5c6485]">
+                        <span aria-hidden className="animate-bounce">↓</span>
+                        SCROLL DOWN TO SEE MY RECENT WORK
                     </p>
                 </div>
             </section>
@@ -180,10 +184,12 @@ export default function LandingPage({ onEnter }: LandingPageProps) {
             {/* ── WORK ─────────────────────────────────────────────── */}
             <section id="work" className="relative z-10 mx-auto w-full max-w-6xl px-6 pt-4 pb-24 sm:px-10">
                 <div className="flex items-center gap-3">
-                    <span className="text-[11px] tracking-[0.3em] text-[#44dfbd]">SELECTED WORK</span>
+                    <span className="text-[11px] tracking-[0.3em] text-[#44dfbd]">RECENT WORK</span>
                     <span className="h-px flex-1 bg-[#1e2440]" />
                 </div>
-
+                <p className="mt-4 max-w-2xl text-[13px] leading-relaxed tracking-[0.04em] text-[#8188ac]">
+                    Some of my recent case studies. Each opens in a new tab on my portfolio site.
+                </p>
                 <div className="mt-10 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
                     {WORK.map((item) => (
                         <WorkCard key={item.id} item={item} />
