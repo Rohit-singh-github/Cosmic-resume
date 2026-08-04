@@ -178,7 +178,7 @@ export default function LandingPage({ onEnter }: LandingPageProps) {
             </section>
 
             {/* ── WORK ─────────────────────────────────────────────── */}
-            <section id="work" className="relative z-10 mx-auto w-full max-w-6xl px-6 py-24 sm:px-10">
+            <section id="work" className="relative z-10 mx-auto w-full max-w-6xl px-6 pt-4 pb-24 sm:px-10">
                 <div className="flex items-center gap-3">
                     <span className="text-[11px] tracking-[0.3em] text-[#44dfbd]">SELECTED WORK</span>
                     <span className="h-px flex-1 bg-[#1e2440]" />
