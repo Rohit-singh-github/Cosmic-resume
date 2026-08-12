@@ -162,7 +162,7 @@ export default function LandingPage({ onEnter }: LandingPageProps) {
                             <span className="relative">EXPLORE THE SKY</span>
                         </button>
 
-                        <a href="https://rohitsinghux.myportfolio.com"
+                        <a href="https://www.linkedin.com/in/rohitsinghux/"
                             target="_blank"
                             rel="noopener noreferrer"
                             className="inline-flex items-center justify-center gap-2 rounded-full
