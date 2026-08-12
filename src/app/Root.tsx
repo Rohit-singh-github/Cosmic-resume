@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import { Analytics } from "@vercel/analytics/react";
 import LandingPage from "./LandingPage";
 import App from "./App";
 
@@ -32,6 +33,16 @@ export default function Root() {
         window.scrollTo(0, 0);
     };
 
-    if (inSky) return <App />;
-    return <LandingPage onEnter={enterSky} />;
+    if (inSky) return (
+        <>
+            <App />
+            <Analytics />
+        </>
+    );
+    return (
+        <>
+            <LandingPage onEnter={enterSky} />
+            <Analytics />
+        </>
+    );
 }
